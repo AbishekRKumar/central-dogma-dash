@@ -47,6 +47,12 @@
             100% { transform: scale(1); }
         }
 
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
         .molecule-bg {
             position: absolute;
             border-radius: 50%;
@@ -91,6 +97,15 @@
             border: 2px solid white;
             z-index: 10;
             box-shadow: 0 0 10px currentColor;
+        }
+
+        /* Mobile adjustments */
+        @media (max-width: 640px) {
+            .falling-base {
+                width: 32px;
+                height: 32px;
+                font-size: 1rem;
+            }
         }
 
         #game-canvas {
@@ -147,6 +162,48 @@
             color: white;
         }
 
+        /* Mobile-specific styles */
+        @media (max-width: 640px) {
+            .mobile-compact {
+                padding: 0.5rem;
+            }
+            
+            .mobile-text-sm {
+                font-size: 0.875rem;
+            }
+            
+            .mobile-text-xs {
+                font-size: 0.75rem;
+            }
+            
+            .mobile-px-2 {
+                padding-left: 0.5rem;
+                padding-right: 0.5rem;
+            }
+            
+            .mobile-py-3 {
+                padding-top: 0.75rem;
+                padding-bottom: 0.75rem;
+            }
+            
+            .mobile-hide {
+                display: none;
+            }
+            
+            .mobile-controls {
+                padding-bottom: 1rem;
+            }
+            
+            .mobile-target-zone {
+                bottom: 30%;
+                height: 12%;
+            }
+        }
+
+        /* Shake animation for errors */
+        .shake {
+            animation: shake 0.2s ease-in-out;
+        }
     </style>
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden relative">
@@ -157,27 +214,37 @@
     </div>
 
     <!-- Game UI Header -->
-    <div class="relative z-20 flex justify-between items-center p-4 bg-black/40 border-b border-white/10 backdrop-blur-sm h-16">
+    <div class="relative z-20 flex justify-between items-center p-2 sm:p-4 bg-black/40 border-b border-white/10 backdrop-blur-sm h-14 sm:h-16 mobile-compact">
         <div class="flex flex-col">
-            <h1 class="orbitron text-xl text-white tracking-wider"><i class="fas fa-dna text-cyan-400 mr-2"></i>CENTRAL DOGMA</h1>
-            <div class="flex space-x-2 text-xs text-gray-400">
+            <h1 class="orbitron text-lg sm:text-xl text-white tracking-wider mobile-text-sm">
+                <i class="fas fa-dna text-cyan-400 mr-2"></i>DOGMA DASH
+            </h1>
+            <div class="flex space-x-1 sm:space-x-2 text-xs text-gray-400 mobile-text-xs">
                 <span>Op: <span id="operator-display" class="text-cyan-400 font-bold">UNKNOWN</span></span>
-                <span class="text-gray-600">|</span>
-                <span>Target: <span id="target-display" class="text-yellow-400 font-bold">---</span></span>
+                <span class="text-gray-600 mobile-hide">|</span>
+                <span class="mobile-hide">Target: <span id="target-display" class="text-yellow-400 font-bold">---</span></span>
             </div>
         </div>
         
-        <div class="flex items-center space-x-6">
-            <div class="text-center">
+        <div class="flex items-center space-x-4 sm:space-x-6">
+            <div class="text-center mobile-hide">
                 <div class="text-xs text-gray-400">INTEGRITY</div>
-                <div class="w-24 md:w-32 h-3 bg-gray-800 rounded-full overflow-hidden border border-gray-600">
+                <div class="w-20 sm:w-24 md:w-32 h-2 sm:h-3 bg-gray-800 rounded-full overflow-hidden border border-gray-600">
                     <div id="health-bar" class="health-segment bg-green-500 w-full"></div>
                 </div>
             </div>
             <div class="text-center">
-                <div class="text-xs text-gray-400">SCORE</div>
-                <div id="score-display" class="text-xl font-bold text-cyan-400 orbitron">0000</div>
+                <div class="text-xs text-gray-400 mobile-text-xs">SCORE</div>
+                <div id="score-display" class="text-lg sm:text-xl font-bold text-cyan-400 orbitron">0000</div>
             </div>
+        </div>
+    </div>
+
+    <!-- Mobile Health Bar -->
+    <div class="sm:hidden relative z-20 px-2 py-1 bg-black/20">
+        <div class="text-xs text-gray-400 text-center mb-1">CELL INTEGRITY</div>
+        <div class="w-full h-3 bg-gray-800 rounded-full overflow-hidden border border-gray-600">
+            <div id="mobile-health-bar" class="health-segment bg-green-500 w-full"></div>
         </div>
     </div>
 
@@ -187,12 +254,12 @@
         <!-- Synthesis Lane -->
         <div id="game-lane" class="relative w-full h-full dna-lane flex justify-center overflow-hidden">
             <!-- Target Zone Indicator -->
-            <div class="absolute bottom-24 w-full border-t-2 border-b-2 border-white/20 h-16 bg-white/5 flex items-center justify-center">
-                <span class="text-white/10 text-4xl font-bold tracking-[1em]">TARGET ZONE</span>
+            <div class="absolute bottom-24 mobile-target-zone w-full border-t-2 border-b-2 border-white/20 h-16 bg-white/5 flex items-center justify-center">
+                <span class="text-white/10 text-2xl sm:text-4xl font-bold tracking-[0.5em] sm:tracking-[1em]">TARGET</span>
             </div>
 
             <!-- Feedback Text -->
-            <div id="feedback-display" class="absolute top-1/4 text-4xl font-bold opacity-0 transition-opacity duration-200 pointer-events-none text-center" style="text-shadow: 0 0 10px black;">
+            <div id="feedback-display" class="absolute top-1/4 text-2xl sm:text-4xl font-bold opacity-0 transition-opacity duration-200 pointer-events-none text-center" style="text-shadow: 0 0 10px black;">
                 MATCH!
             </div>
             
@@ -200,61 +267,69 @@
             <div id="falling-container" class="w-full h-full absolute top-0 left-0"></div>
         </div>
 
-        <!-- Protein Chain Visualization (Right Side) -->
-        <div class="absolute right-4 top-20 bottom-32 w-12 flex flex-col items-center space-y-1 hidden md:flex">
-            <div class="text-xs text-gray-500 rotate-90 mb-4 whitespace-nowrap origin-left translate-x-4">POLYPEPTIDE CHAIN</div>
+        <!-- Protein Chain Visualization (Right Side) - Hidden on mobile -->
+        <div class="absolute right-2 sm:right-4 top-20 bottom-32 w-10 sm:w-12 flex flex-col items-center space-y-1 hidden md:flex">
+            <div class="text-xs text-gray-500 rotate-90 mb-4 whitespace-nowrap origin-left translate-x-4 mobile-hide">POLYPEPTIDE</div>
             <div id="chain-container" class="flex flex-col items-center space-y-1">
                 <!-- Amino acids spawn here -->
             </div>
         </div>
     </div>
 
+    <!-- Mobile Protein Chain -->
+    <div class="md:hidden absolute left-2 top-20 bottom-32 w-10 flex flex-col items-center space-y-1">
+        <div class="text-xs text-gray-500 rotate-90 mb-4 whitespace-nowrap origin-left translate-x-4">AMINO ACIDS</div>
+        <div id="mobile-chain-container" class="flex flex-col items-center space-y-1">
+            <!-- Amino acids spawn here -->
+        </div>
+    </div>
+
     <!-- Controls Footer -->
-    <div class="relative z-30 bg-black/80 backdrop-blur-md border-t border-white/10 p-4 pb-8">
+    <div class="relative z-30 bg-black/80 backdrop-blur-md border-t border-white/10 p-3 sm:p-4 pb-6 sm:pb-8 mobile-controls">
         
         <!-- Current Codon Display -->
-        <div class="flex justify-center mb-4">
-            <div class="bg-gray-900 border border-gray-700 rounded px-4 py-1 flex items-center space-x-2">
-                <span class="text-xs text-gray-400 uppercase">Current mRNA Codon:</span>
-                <span id="codon-display" class="text-xl font-bold text-yellow-400 tracking-widest font-mono">---</span>
+        <div class="flex justify-center mb-3 sm:mb-4">
+            <div class="bg-gray-900 border border-gray-700 rounded px-3 sm:px-4 py-1 flex items-center space-x-2 mobile-px-2">
+                <span class="text-xs text-gray-400 uppercase mobile-text-xs">Current Codon:</span>
+                <span id="codon-display" class="text-lg sm:text-xl font-bold text-yellow-400 tracking-widest font-mono">---</span>
             </div>
         </div>
 
         <!-- RNA Polymerase Controls -->
-        <div class="grid grid-cols-4 gap-3 max-w-md mx-auto">
-            <button onclick="game.handleInput('A')" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-4 flex flex-col items-center border border-gray-600 group">
-                <span class="text-2xl font-bold text-green-400 group-hover:scale-110 transition-transform">A</span>
-                <span class="text-[10px] text-gray-400">Adenine</span>
+        <div class="grid grid-cols-4 gap-2 sm:gap-3 max-w-md mx-auto">
+            <button id="btn-A" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-2 sm:p-4 flex flex-col items-center border border-gray-600 group mobile-py-3">
+                <span class="text-xl sm:text-2xl font-bold text-green-400 group-hover:scale-110 transition-transform">A</span>
+                <span class="text-[10px] text-gray-400 mobile-text-xs">Adenine</span>
             </button>
-            <button onclick="game.handleInput('U')" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-4 flex flex-col items-center border border-gray-600 group">
-                <span class="text-2xl font-bold text-pink-500 group-hover:scale-110 transition-transform">U</span>
-                <span class="text-[10px] text-gray-400">Uracil</span>
+            <button id="btn-U" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-2 sm:p-4 flex flex-col items-center border border-gray-600 group mobile-py-3">
+                <span class="text-xl sm:text-2xl font-bold text-pink-500 group-hover:scale-110 transition-transform">U</span>
+                <span class="text-[10px] text-gray-400 mobile-text-xs">Uracil</span>
             </button>
-            <button onclick="game.handleInput('G')" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-4 flex flex-col items-center border border-gray-600 group">
-                <span class="text-2xl font-bold text-yellow-400 group-hover:scale-110 transition-transform">G</span>
-                <span class="text-[10px] text-gray-400">Guanine</span>
+            <button id="btn-G" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-2 sm:p-4 flex flex-col items-center border border-gray-600 group mobile-py-3">
+                <span class="text-xl sm:text-2xl font-bold text-yellow-400 group-hover:scale-110 transition-transform">G</span>
+                <span class="text-[10px] text-gray-400 mobile-text-xs">Guanine</span>
             </button>
-            <button onclick="game.handleInput('C')" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-4 flex flex-col items-center border border-gray-600 group">
-                <span class="text-2xl font-bold text-cyan-400 group-hover:scale-110 transition-transform">C</span>
-                <span class="text-[10px] text-gray-400">Cytosine</span>
+            <button id="btn-C" class="game-btn bg-gray-800 hover:bg-gray-700 rounded-lg p-2 sm:p-4 flex flex-col items-center border border-gray-600 group mobile-py-3">
+                <span class="text-xl sm:text-2xl font-bold text-cyan-400 group-hover:scale-110 transition-transform">C</span>
+                <span class="text-[10px] text-gray-400 mobile-text-xs">Cytosine</span>
             </button>
         </div>
-        <div class="text-center mt-2 text-xs text-gray-500">
+        <div class="text-center mt-2 text-xs text-gray-500 mobile-text-xs">
             Tap complementary RNA base (A↔U, C↔G)
         </div>
     </div>
 
     <!-- Start Screen Modal -->
     <div id="start-screen" class="fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-        <div class="bg-gray-900 border border-cyan-500/30 p-8 rounded-2xl max-w-md w-full shadow-[0_0_50px_rgba(0,243,255,0.2)] text-center relative overflow-hidden">
+        <div class="bg-gray-900 border border-cyan-500/30 p-6 sm:p-8 rounded-2xl max-w-md w-full shadow-[0_0_50px_rgba(0,243,255,0.2)] text-center relative overflow-hidden">
             <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-500 to-transparent"></div>
             
-            <i class="fas fa-dna text-6xl text-cyan-400 mb-4 animate-pulse"></i>
-            <h1 class="text-3xl font-bold orbitron text-white mb-2">CENTRAL DOGMA</h1>
-            <h2 class="text-xl text-cyan-300 mb-4 tracking-widest">DASH</h2>
+            <i class="fas fa-dna text-5xl sm:text-6xl text-cyan-400 mb-4 animate-pulse"></i>
+            <h1 class="text-2xl sm:text-3xl font-bold orbitron text-white mb-2">CENTRAL DOGMA</h1>
+            <h2 class="text-lg sm:text-xl text-cyan-300 mb-4 tracking-widest">DASH</h2>
             
             <!-- Setup Form -->
-            <div class="space-y-4 mb-8 text-left">
+            <div class="space-y-4 mb-6 sm:mb-8 text-left">
                 <div>
                     <label class="text-xs text-gray-400 block mb-1 ml-1 uppercase">Operator Nickname</label>
                     <input type="text" id="player-name" maxlength="12" placeholder="ENTER CODENAME" 
@@ -269,9 +344,9 @@
                 </div>
             </div>
             
-            <div class="text-xs text-gray-500 mb-6 font-mono text-center">Created by Abishek R</div>
+            <div class="text-xs text-gray-500 mb-4 sm:mb-6 font-mono text-center">Created by Abishek R</div>
 
-            <button onclick="game.start()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-4 rounded shadow-[0_0_20px_rgba(0,243,255,0.4)] transition-all transform hover:scale-105 uppercase tracking-wider orbitron">
+            <button id="start-button" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-3 sm:py-4 rounded shadow-[0_0_20px_rgba(0,243,255,0.4)] transition-all transform hover:scale-105 uppercase tracking-wider orbitron">
                 Initiate Synthesis
             </button>
         </div>
@@ -279,16 +354,16 @@
 
     <!-- Game Over Modal -->
     <div id="game-over-screen" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
-        <div class="bg-gray-900 border border-red-500/30 p-8 rounded-2xl max-w-md w-full text-center relative">
-            <i class="fas fa-biohazard text-6xl text-red-500 mb-4"></i>
-            <h2 class="text-3xl font-bold orbitron text-white mb-2">CELL APOPTOSIS</h2>
+        <div class="bg-gray-900 border border-red-500/30 p-6 sm:p-8 rounded-2xl max-w-md w-full text-center relative">
+            <i class="fas fa-biohazard text-5xl sm:text-6xl text-red-500 mb-4"></i>
+            <h2 class="text-2xl sm:text-3xl font-bold orbitron text-white mb-2">CELL APOPTOSIS</h2>
             
-            <p class="text-lg text-white mb-2">Good effort, <span id="final-name" class="text-cyan-400">Operator</span>.</p>
-            <p class="text-gray-400 mb-6 text-sm">Protein synthesis failed. Structure unstable.</p>
+            <p class="text-base sm:text-lg text-white mb-2">Good effort, <span id="final-name" class="text-cyan-400">Operator</span>.</p>
+            <p class="text-gray-400 mb-4 sm:mb-6 text-sm">Protein synthesis failed. Structure unstable.</p>
             
-            <div class="mb-8 bg-black/40 p-4 rounded border border-red-500/20">
+            <div class="mb-6 sm:mb-8 bg-black/40 p-3 sm:p-4 rounded border border-red-500/20">
                 <div class="text-sm text-gray-500 uppercase">Final Score</div>
-                <div id="final-score" class="text-4xl font-bold text-white">0</div>
+                <div id="final-score" class="text-3xl sm:text-4xl font-bold text-white">0</div>
                 <div id="final-protein" class="text-xs text-red-400 mt-2"></div>
             </div>
 
@@ -375,10 +450,12 @@
                 this.lane = document.getElementById('game-lane');
                 this.container = document.getElementById('falling-container');
                 this.healthBar = document.getElementById('health-bar');
+                this.mobileHealthBar = document.getElementById('mobile-health-bar');
                 this.scoreDisplay = document.getElementById('score-display');
                 this.codonDisplay = document.getElementById('codon-display');
                 this.feedbackDisplay = document.getElementById('feedback-display');
                 this.chainContainer = document.getElementById('chain-container');
+                this.mobileChainContainer = document.getElementById('mobile-chain-container');
             }
 
             init() {
@@ -412,6 +489,7 @@
             }
 
             setupInputs() {
+                // Keyboard inputs
                 document.addEventListener('keydown', (e) => {
                     if (!this.isPlaying) return;
                     const key = e.key.toUpperCase();
@@ -427,6 +505,30 @@
                         });
                     }
                 });
+                
+                // Button inputs
+                document.getElementById('btn-A').addEventListener('click', () => this.handleInput('A'));
+                document.getElementById('btn-U').addEventListener('click', () => this.handleInput('U'));
+                document.getElementById('btn-G').addEventListener('click', () => this.handleInput('G'));
+                document.getElementById('btn-C').addEventListener('click', () => this.handleInput('C'));
+                
+                // Touch events for buttons to prevent zoom
+                const buttons = document.querySelectorAll('.game-btn');
+                buttons.forEach(btn => {
+                    btn.addEventListener('touchstart', (e) => {
+                        e.preventDefault();
+                        const base = btn.querySelector('span:first-child').textContent;
+                        this.handleInput(base);
+                        btn.classList.add('border-b-0', 'translate-y-1');
+                    });
+                    
+                    btn.addEventListener('touchend', () => {
+                        btn.classList.remove('border-b-0', 'translate-y-1');
+                    });
+                });
+                
+                // Start button
+                document.getElementById('start-button').addEventListener('click', () => this.start());
             }
 
             start() {
@@ -439,10 +541,26 @@
                 const proteinData = PROTEIN_LIBRARY[this.currentProteinKey];
                 this.dnaSequence = proteinData.sequence.split('');
                 
+                // Reset game state
+                this.score = 0;
+                this.health = 100;
+                this.activeBases = [];
+                this.dnaIndex = 0;
+                this.currentCodon = "";
+                this.speed = 2;
+                this.spawnRate = 1500;
+                
+                // Clear containers
+                this.container.innerHTML = '';
+                this.chainContainer.innerHTML = '';
+                this.mobileChainContainer.innerHTML = '';
+                
                 // Update UI
                 document.getElementById('start-screen').classList.add('hidden');
                 document.getElementById('operator-display').innerText = this.nickname;
                 document.getElementById('target-display').innerText = proteinData.name.split('(')[0];
+                this.updateScore();
+                this.updateHealthUI();
 
                 this.isPlaying = true;
                 this.lastSpawnTime = performance.now();
@@ -467,6 +585,7 @@
                 el.innerText = baseType;
                 el.style.top = '-50px';
                 el.style.left = 'calc(50% - 20px)'; 
+                el.id = id;
                 
                 this.container.appendChild(el);
 
@@ -481,24 +600,40 @@
             handleInput(inputRna) {
                 if (this.activeBases.length === 0) return;
 
-                const target = this.activeBases[0]; 
-                const correctRna = BASE_PAIRS[target.type];
+                // Find the base that's in the target zone (bottom area)
+                const laneHeight = this.lane.clientHeight;
+                const targetZoneTop = laneHeight - 160; // Top of target zone
+                const targetZoneBottom = laneHeight - 100; // Bottom of target zone
+                
+                let targetBase = null;
+                let targetIndex = -1;
+                
+                for (let i = 0; i < this.activeBases.length; i++) {
+                    const base = this.activeBases[i];
+                    if (base.y >= targetZoneTop && base.y <= targetZoneBottom) {
+                        targetBase = base;
+                        targetIndex = i;
+                        break;
+                    }
+                }
+                
+                if (!targetBase) return; // No base in target zone
+
+                const correctRna = BASE_PAIRS[targetBase.type];
 
                 if (inputRna === correctRna) {
-                    if (target.y > 50) { 
-                        this.success(target, inputRna);
-                    }
+                    this.success(targetBase, targetIndex, inputRna);
                 } else {
                     this.damage(5);
                     this.showFeedback("MISMATCH", "text-red-500");
-                    this.lane.classList.add('animate-pulse');
-                    setTimeout(() => this.lane.classList.remove('animate-pulse'), 200);
+                    this.lane.classList.add('shake');
+                    setTimeout(() => this.lane.classList.remove('shake'), 200);
                 }
             }
 
-            success(targetBase, rnaBase) {
+            success(targetBase, index, rnaBase) {
                 targetBase.element.remove();
-                this.activeBases.shift();
+                this.activeBases.splice(index, 1);
 
                 this.score += 100;
                 this.updateScore();
@@ -515,6 +650,7 @@
             synthesizeAminoAcid() {
                 const aa = GENETIC_CODE[this.currentCodon] || "???";
                 
+                // Create amino acid for desktop
                 const aaDiv = document.createElement('div');
                 aaDiv.className = 'amino-acid text-white font-bold animate-[pop_0.3s_ease-out]';
                 aaDiv.innerText = aa;
@@ -526,6 +662,13 @@
                 this.chainContainer.prepend(aaDiv);
                 if (this.chainContainer.children.length > 8) {
                     this.chainContainer.lastChild.remove(); 
+                }
+                
+                // Create amino acid for mobile
+                const mobileAaDiv = aaDiv.cloneNode(true);
+                this.mobileChainContainer.prepend(mobileAaDiv);
+                if (this.mobileChainContainer.children.length > 8) {
+                    this.mobileChainContainer.lastChild.remove(); 
                 }
 
                 this.showFeedback(`SYNTHESIZED: ${aa}`, "text-cyan-300", 1.5);
@@ -584,12 +727,17 @@
 
             updateHealthUI() {
                 this.healthBar.style.width = `${this.health}%`;
+                this.mobileHealthBar.style.width = `${this.health}%`;
+                
                 if (this.health < 30) {
                     this.healthBar.className = "health-segment bg-red-600 w-full animate-pulse";
+                    this.mobileHealthBar.className = "health-segment bg-red-600 w-full animate-pulse";
                 } else if (this.health < 60) {
                     this.healthBar.className = "health-segment bg-yellow-500 w-full";
+                    this.mobileHealthBar.className = "health-segment bg-yellow-500 w-full";
                 } else {
                     this.healthBar.className = "health-segment bg-green-500 w-full";
+                    this.mobileHealthBar.className = "health-segment bg-green-500 w-full";
                 }
             }
 
@@ -599,7 +747,7 @@
 
             showFeedback(text, colorClass, scale=1) {
                 this.feedbackDisplay.innerText = text;
-                this.feedbackDisplay.className = `absolute top-1/4 w-full text-center text-4xl font-bold transition-opacity duration-200 pointer-events-none ${colorClass}`;
+                this.feedbackDisplay.className = `absolute top-1/4 w-full text-center text-2xl sm:text-4xl font-bold transition-opacity duration-200 pointer-events-none ${colorClass}`;
                 this.feedbackDisplay.style.opacity = '1';
                 this.feedbackDisplay.style.transform = `scale(${scale})`;
                 
